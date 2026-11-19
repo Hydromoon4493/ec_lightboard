@@ -12,10 +12,15 @@
 
 .navbar {
     height: var(--navbar-height);
+    min-height: var(--navbar-height);
+    flex: 0 0 var(--navbar-height);
+
     display: flex;
     align-items: center;
+
     background-color: var(--color-background);
     border-bottom: 2px solid var(--color-highlight-bg);
+
     position: sticky;
     top: 0;
     z-index: 1000;

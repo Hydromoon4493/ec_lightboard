@@ -22,8 +22,8 @@ if ($isLoggedIn) {
 
 <title><?= isset($pageTitle) ? htmlspecialchars($pageTitle) . ' | ' : '' ?>EC Lightboard</title>
 <link rel="icon" type="image/png" href="/ec_lightboard/web/includes/images/BSN_Logo.png">
-<link rel="stylesheet" href="/ec_lightboard/web/includes/css/navbar.css?v=10">
-<link rel="stylesheet" href="/ec_lightboard/web/includes/css/style.css?v=5">
+<link rel="stylesheet" href="/ec_lightboard/web/includes/css/style.css?v=6">
+<link rel="stylesheet" href="/ec_lightboard/web/includes/css/navbar.css?v=11">
 
 <header class="navbar">
     <div class="navbar__container">
@@ -65,6 +65,12 @@ if ($isLoggedIn) {
                     <li class="navbar__item">
                         <a href="/ec_lightboard/web/schedule.php" class="navbar__link">
                             Schedule
+                        </a>
+                    </li>
+
+                    <li class="navbar__item">
+                        <a href="/ec_lightboard/web/user_schedule.php" class="navbar__link">
+                            Upcoming
                         </a>
                     </li>
 
