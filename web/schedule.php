@@ -134,7 +134,7 @@ include __DIR__ . '/includes/layout/navbar.php';
                         <select id="display" name="display" required>
 
                             <option value="" disabled selected>
-                                Select a display…
+                                Select a image…
                             </option>
 
                             <?php foreach ($galleries as $key => $g): ?>

@@ -95,7 +95,7 @@
                         type="button"
                         class="tool-button tool-button--primary"
                         id="saveBtn">
-                        Upload Image
+                        Save and Upload Image
                     </button>
 
                     <div class="save-message" id="saveMessage" hidden></div>

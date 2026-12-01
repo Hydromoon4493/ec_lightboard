@@ -74,7 +74,7 @@ try {
                 <section class="upload-card">
 
                     <div class="upload-card-heading">
-                        <h2>Admin Preset Upload</h2>
+                        <h2>Preset Image Upload</h2>
 
                         <span class="upload-tag admin-tag">
                             Administrator
@@ -82,7 +82,7 @@ try {
                     </div>
 
                     <p class="upload-description">
-                        Upload preset displays that will be available
+                        Upload preset images that will be available
                         to all users.
                     </p>
 
@@ -116,7 +116,7 @@ try {
                         <div class="upload-field">
 
                             <label for="preset-name">
-                                Display Name
+                                Preset Image Name
                             </label>
 
                             <input
@@ -124,7 +124,7 @@ try {
                                 id="preset-name"
                                 name="name"
                                 maxlength="45"
-                                placeholder="Enter a preset name"
+                                placeholder="Enter preset image name"
                                 required
                             >
 
@@ -145,7 +145,7 @@ try {
                             >
 
                             <small>
-                                Supports PNG, JPG, JPEG, and GIF
+                                Supports PNG, JPG, JPEG, WEBP, and GIF
                             </small>
 
                         </div>
@@ -154,7 +154,7 @@ try {
                             type="submit"
                             class="upload-button"
                         >
-                            Upload Preset Display
+                            Upload Preset Image
                         </button>
 
                     </form>
@@ -169,7 +169,7 @@ try {
             <section class="upload-card">
 
                 <div class="upload-card-heading">
-                    <h2>Custom Display Upload</h2>
+                    <h2>Custom Image Upload</h2>
 
                     <span class="upload-tag user-tag">
                         All Users
@@ -245,7 +245,7 @@ try {
                     <div class="upload-field">
 
                         <label for="name">
-                            Display Name
+                            Custom Image Name
                         </label>
 
                         <input
@@ -253,7 +253,7 @@ try {
                             id="name"
                             name="name"
                             maxlength="45"
-                            placeholder="Enter a display name"
+                            placeholder="Enter custom image name"
                             required
                         >
 
@@ -274,7 +274,7 @@ try {
                         >
 
                         <small>
-                            Supports PNG, JPG, JPEG, and GIF
+                            Supports PNG, JPG, JPEG, WEBP, and GIF
                         </small>
 
                     </div>
@@ -283,7 +283,7 @@ try {
                         type="submit"
                         class="upload-button"
                     >
-                        Upload Custom Display
+                        Upload Custom Image
                     </button>
 
                 </form>

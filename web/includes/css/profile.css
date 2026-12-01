@@ -367,7 +367,7 @@
 
 .empty-msg {
     padding: 2.5rem;
-    text-align: center;
+    text-align: left;
 
     border: 1px dashed rgba(128, 128, 128, 0.35);
     border-radius: 12px;

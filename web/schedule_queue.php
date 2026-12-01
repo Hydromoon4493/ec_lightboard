@@ -306,9 +306,18 @@ require __DIR__ . '/includes/layout/navbar.php';
                     No finished schedules.
                 </div>
             <?php else: ?>
+
+                <?php
+                // Sort finished schedules from newest to oldest.
+                usort($finishedSchedules, function ($a, $b) {
+                    return strtotime($b['startEvent']) <=> strtotime($a['startEvent']);
+                });
+                ?>
+
                 <?php foreach ($finishedSchedules as $schedule): ?>
                     <?php renderScheduleCard($schedule); ?>
                 <?php endforeach; ?>
+
             <?php endif; ?>
 
         </section>

@@ -11,7 +11,7 @@ include 'includes/layout/navbar.php';
 ?>
 
 <link rel="stylesheet" href="includes/css/style.css?v=1">
-<link rel="stylesheet" href="includes/css/profile.css?v=1">
+<link rel="stylesheet" href="includes/css/profile.css?v=2">
 <script src="includes/js/profile.js?v=6" defer></script>
 
 <main class="bodyDefault profile-page">
