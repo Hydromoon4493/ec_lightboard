@@ -57,6 +57,101 @@ function lightboardScheduleNow(): string
         ->format('Y-m-d H:i:s');
 }
 
+/* ============================================================
+ * NIGHTLY BLACKOUT HELPERS
+ * ============================================================ */
+
+/*
+ * Blackout runs from 11:00 PM through 6:59 AM Eastern time.
+ *
+ * Uses the same timezone as the schedule system. Do not use
+ * MySQL NOW() for this decision.
+ */
+function lightboardBlackoutActive(): bool
+{
+    $timezone = new DateTimeZone('America/New_York');
+    $now = new DateTimeImmutable('now', $timezone);
+
+    $minutes = ((int)$now->format('G') * 60)
+             + (int)$now->format('i');
+
+    return $minutes >= 1380 || $minutes < 420;
+}
+
+
+/*
+ * Generate a complete static sketch containing only black pixels.
+ *
+ * This uses the existing webImage.ino.tpl template, so the Pi
+ * worker does not need to know what a blackout job is.
+ */
+function buildBlackoutSketch(): string
+{
+    global $CFG;
+
+    $size = isset($CFG['size']) ? (int)$CFG['size'] : 48;
+
+    if ($size < 1) {
+        throw new RuntimeException('Invalid Lightboard size.');
+    }
+
+    $blackRow = '    {'
+        . implode(', ', array_fill(
+            0,
+            $size,
+            'CRGB(0, 0, 0)'
+        ))
+        . '}';
+
+    $rows = array_fill(0, $size, $blackRow);
+
+    $pixelMap = 'CRGB image[' . $size . '][' . $size . '] = {' . "\n"
+        . implode(",\n", $rows)
+        . "\n};";
+
+    return buildSketch($pixelMap, 1);
+}
+
+
+/*
+ * Ensure a blackout upload is queued.
+ *
+ * Must be called while holding LIGHTBOARD_LOCK_NAME and inside
+ * the caller's database transaction.
+ *
+ * A failed blackout job can be retried because only pending
+ * and claimed jobs prevent another one from being created.
+ */
+function ensureBlackoutJobLocked(PDO $pdo): void
+{
+    $existing = $pdo->query(
+        "SELECT id
+         FROM display_jobs
+         WHERE job_type = 'blackout'
+           AND status IN ('pending', 'claimed')
+         LIMIT 1"
+    )->fetchColumn();
+
+    if ($existing) {
+        return;
+    }
+
+    $sketch = buildBlackoutSketch();
+
+    /*
+     * source='p' and image_id=0 are placeholders.
+     * The worker uses the stored sketch, not the image ID.
+     */
+    insertDisplayJob(
+        $pdo,
+        'p',
+        0,
+        1,
+        $sketch,
+        'blackout',
+        null
+    );
+}
 
 /* ============================================================
  * LOCK HELPERS
@@ -379,27 +474,33 @@ function getJobStatus(int $id): ?array
         && in_array($row['job_type'], ['normal', 'restore'], true)
     ) {
 
-        $scheduleNow = lightboardScheduleNow();
+        if (lightboardBlackoutActive()) {
 
-        $activeStmt = db()->prepare(
-            "SELECT 1
-             FROM schedule
-             WHERE status = 'approved'
-               AND startEvent <= ?
-               AND endEvent > ?
-             LIMIT 1"
-        );
-
-        $activeStmt->execute([
-            $scheduleNow,
-            $scheduleNow
-        ]);
-
-        $active = $activeStmt->fetchColumn();
-
-        if ($active) {
             $message =
-                'Saved. This display will appear when the scheduled display ends.';
+                'Saved. This display will appear after the nightly blackout ends.';
+
+        } else {
+
+            $scheduleNow = lightboardScheduleNow();
+
+            $activeStmt = db()->prepare(
+                "SELECT 1
+                FROM schedule
+                WHERE status = 'approved'
+                AND startEvent <= ?
+                AND endEvent > ?
+                LIMIT 1"
+            );
+
+            $activeStmt->execute([
+                $scheduleNow,
+                $scheduleNow
+            ]);
+
+            if ($activeStmt->fetchColumn()) {
+                $message =
+                    'Saved. This display will appear when the scheduled display ends.';
+            }
         }
     }
 
@@ -475,7 +576,51 @@ function reconcileScheduleQueueLocked(PDO $pdo): void
             'The lightboard_state row is missing. Run the setup SQL.'
         );
     }
+    
+    /* --------------------------------------------------------
+     * NIGHTLY BLACKOUT
+     * -------------------------------------------------------- */
 
+    if (lightboardBlackoutActive()) {
+
+        /*
+         * Keep the scheduled and normal requests in the queue.
+         * They will be considered again after 7:00 AM.
+         */
+        ensureBlackoutJobLocked($pdo);
+
+        return;
+    }
+
+    /*
+     * Blackout has ended.
+     *
+     * Do not restore another display while a blackout upload
+     * is still running. It could finish after the restoration
+     * and leave the board blank.
+     */
+        $claimedBlackout = $pdo->query(
+            "SELECT id
+            FROM display_jobs
+            WHERE status = 'claimed'
+            AND job_type = 'blackout'
+            LIMIT 1"
+        )->fetchColumn();
+
+        if ($claimedBlackout) {
+            return;
+        }
+
+        /*
+        * A blackout job that never started is no longer needed.
+        */
+        $pdo->exec(
+            "UPDATE display_jobs
+            SET status = 'cancelled',
+                finished_at = NOW()
+            WHERE status = 'pending'
+            AND job_type = 'blackout'"
+        );
 
     /* --------------------------------------------------------
      * AN ACTIVE SCHEDULE EXISTS
@@ -595,7 +740,11 @@ function reconcileScheduleQueueLocked(PDO $pdo): void
      * If the last successful upload was a scheduled display,
      * restore the latest normal display.
      */
-    if ($state['current_mode'] === 'scheduled') {
+    if (in_array(
+        $state['current_mode'],
+        ['scheduled', 'blackout'],
+        true
+    )) {
 
         /*
          * There may already be a normal request waiting from
@@ -708,10 +857,9 @@ function claimNextJob(): ?array
     try {
 
         /*
-         * Expire old scheduled pending jobs.
-         *
-         * Normal jobs are deliberately excluded because they
-         * may be waiting for a schedule to finish.
+         * Expire old pending scheduled jobs.
+         * Normal jobs remain pending while waiting for an
+         * override to finish.
          */
         $pdo->exec(
             "UPDATE display_jobs
@@ -736,103 +884,154 @@ function claimNextJob(): ?array
             . JOB_CLAIM_TTL_MINUTES . " MINUTE"
         );
 
-        /*
-         * Reconcile the schedule and queue the correct display.
-         */
         $pdo->beginTransaction();
 
         try {
 
+            /*
+             * Reconcile blackout and schedule state before
+             * selecting a job.
+             */
             reconcileScheduleQueueLocked($pdo);
 
-            /*
-             * Check whether a schedule is currently active.
-             *
-             * Use the same Eastern clock as reconciliation so
-             * both decisions agree about the active schedule.
-             */
-            $scheduleNow = lightboardScheduleNow();
+            $blackout = lightboardBlackoutActive();
 
-            $activeStmt = $pdo->prepare(
-                "SELECT eventID
-                 FROM schedule
-                 WHERE status = 'approved'
-                   AND startEvent <= ?
-                   AND endEvent > ?
+            /*
+             * Do not start another upload while a different
+             * job is already being processed.
+             *
+             * This prevents an in-progress normal or scheduled
+             * upload from racing against the blackout sketch.
+             */
+            $claimedOther = $pdo->query(
+                "SELECT id
+                 FROM display_jobs
+                 WHERE status = 'claimed'
+                   AND job_type <> 'blackout'
                  LIMIT 1"
-            );
+            )->fetchColumn();
 
-            $activeStmt->execute([
-                $scheduleNow,
-                $scheduleNow
-            ]);
-
-            $active = $activeStmt->fetch();
+            if ($blackout && $claimedOther) {
+                $pdo->commit();
+                return null;
+            }
 
             /*
-             * If a scheduled job is already claimed, do not
-             * allow another worker to claim a normal job.
-             *
-             * This also protects against accidentally running
-             * two Pi workers at once.
+             * During blackout, only a blackout job may be
+             * claimed.
              */
-            if ($active) {
+            if ($blackout) {
 
-                $claimed = $pdo->query(
-                    "SELECT id
-                     FROM display_jobs
-                     WHERE status = 'claimed'
-                       AND job_type = 'scheduled'
-                     LIMIT 1"
-                )->fetch();
-
-                if ($claimed) {
-                    $pdo->commit();
-                    return null;
-                }
-
-                $jobStmt = $pdo->prepare(
+                $jobStmt = $pdo->query(
                     "SELECT id, brightness, sketch
                      FROM display_jobs
                      WHERE status = 'pending'
-                       AND job_type = 'scheduled'
+                       AND job_type = 'blackout'
                      ORDER BY id
                      LIMIT 1
                      FOR UPDATE"
                 );
-
-                $jobStmt->execute();
 
             } else {
 
                 /*
-                 * If an expired schedule job is still claimed,
-                 * let it finish before sending the restoration.
+                 * If a blackout upload is still running after
+                 * 7:00 AM, wait for it to finish. Its completion
+                 * will trigger the correct restoration.
                  */
-                $claimed = $pdo->query(
+                $claimedBlackout = $pdo->query(
                     "SELECT id
                      FROM display_jobs
                      WHERE status = 'claimed'
-                       AND job_type = 'scheduled'
+                       AND job_type = 'blackout'
                      LIMIT 1"
-                )->fetch();
+                )->fetchColumn();
 
-                if ($claimed) {
+                if ($claimedBlackout) {
                     $pdo->commit();
                     return null;
                 }
 
-                $jobStmt = $pdo->prepare(
-                    "SELECT id, brightness, sketch
-                     FROM display_jobs
-                     WHERE status = 'pending'
-                       AND job_type IN ('normal', 'restore')
-                     ORDER BY id
-                     LIMIT 1
-                     FOR UPDATE"
+                /*
+                 * Determine whether an approved schedule is
+                 * currently active, using Eastern time.
+                 */
+                $scheduleNow = lightboardScheduleNow();
+
+                $activeStmt = $pdo->prepare(
+                    "SELECT eventID
+                     FROM schedule
+                     WHERE status = 'approved'
+                       AND startEvent <= ?
+                       AND endEvent > ?
+                     LIMIT 1"
                 );
 
-                $jobStmt->execute();
+                $activeStmt->execute([
+                    $scheduleNow,
+                    $scheduleNow
+                ]);
+
+                $active = $activeStmt->fetch();
+
+                if ($active) {
+
+                    /*
+                     * Do not claim another scheduled job while
+                     * one is already being uploaded.
+                     */
+                    $claimed = $pdo->query(
+                        "SELECT id
+                         FROM display_jobs
+                         WHERE status = 'claimed'
+                           AND job_type = 'scheduled'
+                         LIMIT 1"
+                    )->fetchColumn();
+
+                    if ($claimed) {
+                        $pdo->commit();
+                        return null;
+                    }
+
+                    $jobStmt = $pdo->query(
+                        "SELECT id, brightness, sketch
+                         FROM display_jobs
+                         WHERE status = 'pending'
+                           AND job_type = 'scheduled'
+                         ORDER BY id
+                         LIMIT 1
+                         FOR UPDATE"
+                    );
+
+                } else {
+
+                    /*
+                     * An expired scheduled upload must finish
+                     * before a normal display is restored.
+                     */
+                    $claimed = $pdo->query(
+                        "SELECT id
+                         FROM display_jobs
+                         WHERE status = 'claimed'
+                           AND job_type = 'scheduled'
+                         LIMIT 1"
+                    )->fetchColumn();
+
+                    if ($claimed) {
+                        $pdo->commit();
+                        return null;
+                    }
+
+                    $jobStmt = $pdo->query(
+                        "SELECT id, brightness, sketch
+                         FROM display_jobs
+                         WHERE status = 'pending'
+                           AND job_type IN ('normal', 'restore')
+                         ORDER BY id
+                         LIMIT 1
+                         FOR UPDATE"
+                    );
+                }
             }
 
             $job = $jobStmt->fetch();
@@ -901,11 +1100,11 @@ function completeJob(
         try {
 
             $stmt = $pdo->prepare(
-                'SELECT job_type, schedule_event_id
+                "SELECT job_type, schedule_event_id
                  FROM display_jobs
                  WHERE id = ?
-                   AND status = \'claimed\'
-                 FOR UPDATE'
+                   AND status = 'claimed'
+                 FOR UPDATE"
             );
 
             $stmt->execute([$id]);
@@ -918,15 +1117,15 @@ function completeJob(
             }
 
             /*
-             * Update the job status and store the worker log.
+             * Save the worker result.
              */
             $update = $pdo->prepare(
-                'UPDATE display_jobs
+                "UPDATE display_jobs
                  SET status = ?,
                      log = ?,
                      finished_at = NOW()
                  WHERE id = ?
-                   AND status = \'claimed\''
+                   AND status = 'claimed'"
             );
 
             $update->execute([
@@ -936,12 +1135,28 @@ function completeJob(
             ]);
 
             /*
-             * Only successful uploads change the current
-             * display state.
+             * Only successful uploads change the current mode.
              */
             if ($ok) {
 
-                if ($job['job_type'] === 'scheduled') {
+                if ($job['job_type'] === 'blackout') {
+
+                    /*
+                     * The board is now blank.
+                     *
+                     * Even if the blackout window ended while
+                     * this upload was running, record this state.
+                     * Reconciliation below will immediately queue
+                     * the correct display for the current time.
+                     */
+                    $pdo->exec(
+                        "UPDATE lightboard_state
+                         SET current_mode = 'blackout',
+                             current_event_id = NULL
+                         WHERE id = 1"
+                    );
+
+                } elseif ($job['job_type'] === 'scheduled') {
 
                     $state = $pdo->prepare(
                         "UPDATE lightboard_state
@@ -957,8 +1172,8 @@ function completeJob(
                 } else {
 
                     /*
-                     * Both normal and restoration jobs put the
-                     * board back into normal mode.
+                     * Normal and restore jobs put the board
+                     * into normal mode.
                      */
                     $pdo->exec(
                         "UPDATE lightboard_state
@@ -968,6 +1183,17 @@ function completeJob(
                     );
                 }
             }
+
+            /*
+             * Reconcile immediately after every completion.
+             *
+             * This is important when:
+             * - a normal upload finishes after 11 PM;
+             * - a scheduled upload finishes during blackout;
+             * - a blackout upload finishes after 7 AM;
+             * - a blackout upload fails and needs retrying.
+             */
+            reconcileScheduleQueueLocked($pdo);
 
             $pdo->commit();
 
