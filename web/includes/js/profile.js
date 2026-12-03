@@ -253,7 +253,7 @@ async function loadRequests() {
             const allowedStatuses = [
                 'pending',
                 'approved',
-                'rejected',
+                'denied',
                 'cancelled',
                 'completed'
             ];
