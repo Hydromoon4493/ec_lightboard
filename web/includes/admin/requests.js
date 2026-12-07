@@ -13,22 +13,31 @@
         const who = r.user
             ? `${Admin.esc(r.user.name || 'Unknown user')} · ${Admin.esc(r.user.email || '')}`
             : '';
+
         const actions = mode === 'pending'
             ? `<button type="button" class="btn btn-small btn-approve" data-act="approved">Approve</button>
-               <button type="button" class="btn btn-small btn-deny" data-act="denied">Deny</button>`
+            <button type="button" class="btn btn-small btn-deny" data-act="denied">Deny</button>`
             : `<button type="button" class="btn btn-small btn-deny" data-act="cancel">Cancel</button>`;
+
+        const thumbnailURL =
+            `/ec_lightboard/web/api/display/thumbnail.php?src=${encodeURIComponent(r.displaySource)}&id=${encodeURIComponent(r.displayID)}`;
 
         return `
             <article class="req-card" data-id="${r.eventID}">
-                <img class="req-thumb"
-                     src="api/thumbnail.php?src=${encodeURIComponent(r.displaySource)}&id=${r.displayID}"
-                     alt="" loading="lazy">
+                <div class="req-preview">
+                    <img class="req-thumb"
+                        src="${thumbnailURL}"
+                        alt="${Admin.esc(r.displayName || 'Display preview')}"
+                        loading="eager">
+                </div>
+
                 <div class="req-info">
                     <h3>${Admin.esc(r.displayName || 'Deleted display')}</h3>
                     <p>${who}</p>
                     <p>${Admin.fmt(r.start)} → ${Admin.fmt(r.end)} (ET)</p>
                     ${r.note ? `<p class="req-note">“${Admin.esc(r.note)}”</p>` : ''}
                 </div>
+
                 <div class="req-actions">${actions}</div>
             </article>`;
     }
@@ -38,6 +47,19 @@
         listEl.innerHTML = requests.length
             ? requests.map(r => card(r, mode)).join('')
             : `<p class="empty-msg">${emptyText}</p>`;
+            listEl.querySelectorAll('.req-thumb').forEach(img => {
+                console.log('Thumbnail URL:', img.src);
+
+                img.addEventListener('load', () => {
+                    console.log('Thumbnail loaded:', img.src);
+                });
+
+                img.addEventListener('error', () => {
+                    console.error('Thumbnail failed:', img.src);
+                    console.error('Request card:', img.closest('.req-card'));
+                    img.classList.add('is-broken');
+                });
+            });
         listEl.querySelectorAll('.req-thumb').forEach(img =>
             img.addEventListener('error', () => img.classList.add('is-broken')));
     }

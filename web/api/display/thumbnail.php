@@ -31,7 +31,7 @@ try {
     $big = imagescale($im, 192, 192, IMG_NEAREST_NEIGHBOUR);
 
     header('Content-Type: image/png');
-    header('Cache-Control: public, max-age=3600');
+    header('Cache-Control: no-cache, must-revalidate');
 
     imagepng($big);
 

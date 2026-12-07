@@ -16,10 +16,10 @@ include 'includes/layout/navbar.php';
 ?>
 
 <link rel="stylesheet" href="/ec_lightboard/web/includes/css/style.css?v=2">
-<link rel="stylesheet" href="/ec_lightboard/web/includes/css/adminDashboard.css?v=1">
+<link rel="stylesheet" href="/ec_lightboard/web/includes/css/adminDashboard.css?v=2">
 <script src="/ec_lightboard/web/includes/admin/admin.js?v=1" defer></script>
 <script src="/ec_lightboard/web/includes/admin/users.js?v=1" defer></script>
-<script src="/ec_lightboard/web/includes/admin/requests.js?v=1" defer></script>
+<script src="/ec_lightboard/web/includes/admin/requests.js?v=2" defer></script>
 
 <main class="admin-page">
 
