@@ -36,7 +36,7 @@ if (!DARK_MODE_ENABLED) {
         apply();
         systemDark.addEventListener('change', apply);
 
-        // Used by the Settings card on profile.php.
+        // Used by the sun/moon switch on profile.php.
         window.siteTheme = {
             get: () => choice,
             set(value) {
