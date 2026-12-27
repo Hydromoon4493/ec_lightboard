@@ -5,7 +5,8 @@
 <!-- Shared includes: match however your other pages (e.g. index.php) pull these in -->
 <link rel="stylesheet" href="includes/css/style.css?v=2">
 <link rel="stylesheet" href="includes/css/auth.css?v=2">
-<title><?= isset($pageTitle) ? htmlspecialchars($pageTitle) . ' | ' : '' ?>EC Lightboard</title>
+<?php require_once __DIR__ . '/includes/layout/theme.php'; ?>
+<title>EC Lightboard</title>
 <link rel="icon" type="image/png" href="/ec_lightboard/web/includes/images/BSN_Logo.png">
 <script src="includes/js/auth.js" defer></script>
 

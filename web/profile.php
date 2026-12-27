@@ -11,7 +11,7 @@ include 'includes/layout/navbar.php';
 ?>
 
 <link rel="stylesheet" href="includes/css/style.css?v=1">
-<link rel="stylesheet" href="includes/css/profile.css?v=3">
+<link rel="stylesheet" href="includes/css/profile.css?v=6">
 <script src="includes/js/profile.js?v=6" defer></script>
 
 <main class="bodyDefault profile-page">
@@ -19,7 +19,7 @@ include 'includes/layout/navbar.php';
     <!-- Profile Overview -->
     <section class="profile-card profile-overview">
 
-        <div class="section-heading">
+        <div class="section-heading profile-heading">
             <div>
                 <p class="section-eyebrow">ACCOUNT</p>
                 <h1>Your Profile</h1>
@@ -27,6 +27,29 @@ include 'includes/layout/navbar.php';
                     View your account information and settings.
                 </p>
             </div>
+
+            <?php if (DARK_MODE_ENABLED): ?>
+            <button type="button" class="theme-switch" id="theme-switch" role="switch" aria-checked="false" aria-label="Dark mode" title="Switch light/dark mode">
+                <span class="theme-switch__knob" aria-hidden="true">
+                    <svg class="theme-switch__sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                    <svg class="theme-switch__moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+                </span>
+            </button>
+            <script>
+                (function () {
+                    const root = document.documentElement;
+                    const button = document.getElementById('theme-switch');
+                    const isDark = () => root.dataset.theme === 'dark';
+                    const sync = () => button.setAttribute('aria-checked', isDark());
+
+                    sync();
+                    button.addEventListener('click', () => window.siteTheme.set(isDark() ? 'light' : 'dark'));
+
+                    // Also covers the device switching themes while the page is open.
+                    new MutationObserver(sync).observe(root, { attributeFilter: ['data-theme'] });
+                })();
+            </script>
+            <?php endif; ?>
         </div>
 
         <p id="profile-status" class="status-message">
@@ -57,8 +80,7 @@ include 'includes/layout/navbar.php';
 
         </dl>
 
-    </section>
-
+        </section>
 
     <!-- Account Settings -->
     <section class="account-settings-section">

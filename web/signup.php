@@ -1,15 +1,13 @@
-<?php
-$pageTitle = 'Sign up';
-?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= isset($pageTitle) ? htmlspecialchars($pageTitle) . ' | ' : '' ?>EC Lightboard</title>
+    <title>EC Lightboard</title>
     <link rel="icon" type="image/png" href="/ec_lightboard/web/includes/images/BSN_Logo.png">
     <link rel="stylesheet" href="includes/css/style.css?v=2">
     <link rel="stylesheet" href="includes/css/auth.css?v=2">
+    <?php require_once __DIR__ . '/includes/layout/theme.php'; ?>
     <!-- defer = wait until the form exists before running -->
     <script src="includes/js/auth.js" defer></script>
 </head>

@@ -7,7 +7,6 @@
  * Static content only: this page itself makes no database calls.
  */
 
-$pageTitle = 'Scott D.';
 include '../includes/layout/navbar.php';
 ?>
 

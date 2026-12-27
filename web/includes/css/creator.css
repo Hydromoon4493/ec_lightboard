@@ -118,6 +118,11 @@
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
+/* Takes up two of the three columns. */
+.creator-card--wide {
+    grid-column: span 2;
+}
+
 .creator-card h3 {
     margin: 0 0 0.6rem;
     font-size: 1.1rem;
@@ -200,6 +205,10 @@
 @media (max-width: 900px) {
     .creator-grid {
         grid-template-columns: 1fr;
+    }
+
+    .creator-card--wide {
+        grid-column: auto;
     }
 }
 
