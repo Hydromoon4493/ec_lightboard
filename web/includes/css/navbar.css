@@ -74,7 +74,7 @@
 }
 
 .navbar__menu {
-    display: flex;
+    display: none;                   /* opened by .is-active */
     flex-direction: column;
     width: 100%;
     position: absolute;

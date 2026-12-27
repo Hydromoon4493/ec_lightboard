@@ -27,10 +27,11 @@ $isLoggedIn = !empty($_SESSION['userID']);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?> | EC Lightboard</title>
+    <title>EC Lightboard</title>
 
     <link rel="stylesheet" href="includes/css/style.css?v=2">
     <link rel="stylesheet" href="includes/css/home.css?v=3">
+    <?php require_once __DIR__ . '/includes/layout/theme.php'; ?>
 
     <link rel="icon" type="image/png"
           href="/ec_lightboard/web/includes/images/BSN_Logo.png">

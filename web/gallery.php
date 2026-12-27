@@ -115,8 +115,6 @@ $galleries = [
  * ============================================================
  */
 
-$pageTitle = 'Gallery';
-
 include __DIR__ . '/includes/layout/navbar.php';
 ?>
 

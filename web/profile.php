@@ -57,6 +57,47 @@ include 'includes/layout/navbar.php';
 
         </dl>
 
+        </section>
+
+        <?php if (DARK_MODE_ENABLED): ?>
+        <section class="profile-card settings-card">
+            <h2>Settings</h2>
+            <p class="settings-label" id="theme-label">Appearance</p>
+            <div class="theme-toggle" id="theme-toggle" role="radiogroup" aria-labelledby="theme-label">
+                <label class="theme-option theme-option--short">
+                    <input type="radio" name="theme" value="light" aria-label="Light">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+                    <span class="theme-tip" aria-hidden="true">Light</span>
+                </label>
+                <label class="theme-option">
+                    <input type="radio" name="theme" value="system" aria-label="System" aria-describedby="theme-tip-system">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>
+                    <span class="theme-tip" id="theme-tip-system" role="tooltip"><strong>System</strong> Match your device and switch when it does.</span>
+                </label>
+                <label class="theme-option theme-option--short">
+                    <input type="radio" name="theme" value="dark" aria-label="Dark">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+                    <span class="theme-tip" aria-hidden="true">Dark</span>
+                </label>
+            </div>
+        </section>
+        <script>
+            (function () {
+                const toggle = document.getElementById('theme-toggle');
+                const current = window.siteTheme.get();
+                for (const radio of toggle.querySelectorAll('input')) {
+                    radio.checked = radio.value === current;
+                }
+                toggle.addEventListener('change', (e) => window.siteTheme.set(e.target.value));
+            })();
+        </script>
+        <?php endif; ?>
+    </aside>
+
+    <!-- Right Column: Requests List -->
+    <section class="profile-requests-column">
+        <h2>Your Signage Requests</h2>
+        <div id="requests-status" class="status-message">Loading requests…</div>
     </section>
 
 

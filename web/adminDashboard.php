@@ -11,7 +11,6 @@
 require_once 'includes/auth/require_login.php';
 require_once 'includes/lightboard/core/database.php';
 
-$pageTitle = 'Admin Dashboard';
 include 'includes/layout/navbar.php';
 ?>
 

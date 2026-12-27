@@ -1,0 +1,281 @@
+/*
+ * Filename: includes/css/dark.css
+ *
+ * Every dark mode color. Loaded by includes/layout/theme.php.
+ * Rules only apply when <html data-theme="dark">, so light mode is untouched.
+ */
+
+/* ---------- Variables ---------- */
+
+html[data-theme="dark"] {
+    color-scheme: dark;
+
+    --color-background: #1c2126;
+    --color-text: #e4e8eb;
+    --color-primary: #4f9d69;
+    --color-primary-darker: #1f5133;
+    --color-secondary: #41805a;
+    --color-highlight-bg: #2a3138;
+    --footer-bg: #181c20;
+    --footer-text-color: #a9b3bb;
+    --footer-link-color: #e4e8eb;
+    --footer-link-hover-color: #4f9d69;
+    --footer-border-color: #343c44;
+
+    /* adminDashboard.css */
+    --admin-approve-bg: #173d2b;
+    --admin-approve-text: #8fe0b4;
+    --admin-approve-hover: #1f5139;
+    --admin-deny-bg: #4a2023;
+    --admin-deny-text: #ffb3b3;
+    --admin-deny-hover: #5e292d;
+    --admin-border: #343c44;
+
+    /* queue.css */
+    --bs-card-bg: #1c2126;
+    --bs-body-color: #e4e8eb;
+    --bs-border-color: #343c44;
+    --bs-secondary-color: #a9b3bb;
+
+    /* used only in this file */
+    --dark-border: #343c44;
+    --dark-field: #14181b;
+    --dark-field-border: #47515a;
+    --dark-muted: #a9b3bb;
+    --dark-button: #2a6841;
+}
+
+html[data-theme="dark"] body {
+    background-color: #121518;
+}
+
+/* ---------- Cards ---------- */
+
+html[data-theme="dark"] :is(
+    .team-card, .about-footer, .admin-panel, .create-card, .creator-card,
+    .home-feature-card, .lightboard-gallery, .lightboard-controls,
+    .status-card, .preview-card, .upload-card, .profile-card,
+    .request-item, .empty-msg, .auth-card
+) {
+    background-color: var(--color-background);
+    border-color: var(--dark-border);
+}
+
+html[data-theme="dark"] .request-item:hover {
+    border-color: var(--color-secondary);
+}
+
+html[data-theme="dark"] :is(
+    .profile-row, .creator-list li, .creator-team,
+    .create-card section + section, .admin-table th, .admin-table td
+) {
+    border-color: var(--dark-border);
+}
+
+/* ---------- Muted text ---------- */
+
+html[data-theme="dark"] :is(
+    .about-hero p:last-child, .about-project p, .about-team-intro,
+    .team-card p, .about-footer p,
+    .admin-top p, .admin-tab:not(.is-active):not(:hover), .admin-table th,
+    .table-empty, .pager, .req-info p, .status-message, .empty-msg,
+    .create-page > p, .bg-status__value,
+    .creator-intro__text p:not(.creator-role), .creator-card p, .creator-team,
+    .home-description, .home-feature-card p, .home-footer,
+    .lightboard-gallery > p,
+    .profile-row dd, .request-details, .request-date,
+    .queue-refresh, .queue-count, .queue-event, .display-type,
+    .detail-label, .queue-empty,
+    .upload-heading p, .upload-description, .upload-field small
+) {
+    color: var(--dark-muted);
+}
+
+/* ---------- Green buttons (white text needs a deeper green) ---------- */
+
+html[data-theme="dark"] :is(
+    .auth-button, .logout-btn, .creator-btn--primary, .about-button,
+    .team-avatar, .home-button-primary, .navbar__link--cta,
+    .schedule-form-card button[type="submit"]
+) {
+    background-color: var(--dark-button);
+    border-color: var(--dark-button);
+    color: #fff;
+}
+
+html[data-theme="dark"] :is(
+    .auth-button, .logout-btn, .creator-btn--primary,
+    .schedule-form-card button[type="submit"]
+):hover,
+html[data-theme="dark"] .navbar__more .navbar__link--login:is(:hover, :focus) {
+    background-color: var(--color-primary-darker);
+    color: #fff;
+}
+
+/* ---------- Neutral buttons ---------- */
+
+html[data-theme="dark"] :is(
+    .btn-light, .tool-button, .back-button, .home-button-secondary,
+    .creator-btn:not(.creator-btn--primary), .creator-chips li
+) {
+    background-color: var(--color-highlight-bg);
+    border-color: var(--dark-field-border);
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] :is(
+    .btn-light, .tool-button, .back-button, .home-button-secondary,
+    .creator-btn:not(.creator-btn--primary)
+):hover:not(:disabled) {
+    background-color: #38414a;
+}
+
+/* Near-black buttons in light mode become light buttons here. */
+html[data-theme="dark"] :is(
+    .upload-button, .tool-button--primary, .tool-button.is-selected,
+    .btn-dark, .gallery-item button
+) {
+    background-color: #dfe4e8;
+    border-color: #dfe4e8;
+    color: #16191c;
+}
+
+html[data-theme="dark"] :is(
+    .upload-button, .tool-button--primary, .tool-button.is-selected,
+    .btn-dark, .gallery-item button
+):hover:not(:disabled) {
+    background-color: #fff;
+}
+
+/* ---------- Form fields ---------- */
+
+html[data-theme="dark"] :is(
+    .auth-field input, .name-field input, .custom-color input,
+    .admin-toolbar input, .admin-toolbar select,
+    .upload-field input[type="text"], .upload-field input[type="file"],
+    .schedule-form-card select, .schedule-form-card textarea,
+    .schedule-form-card input[type="datetime-local"]
+) {
+    background-color: var(--dark-field);
+    border-color: var(--dark-field-border);
+    color: var(--color-text);
+}
+
+html[data-theme="dark"] :is(
+    .auth-field input, .name-field input, .upload-field input[type="text"],
+    .schedule-form-card select, .schedule-form-card textarea,
+    .schedule-form-card input[type="datetime-local"]
+):focus {
+    border-color: var(--color-secondary);
+    box-shadow: 0 0 0 3px rgba(79, 157, 105, 0.25);
+}
+
+/* Same arrow as schedule.css, in a light color. */
+html[data-theme="dark"] .schedule-form-card select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23e4e8eb' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+
+/* ---------- Create page ---------- */
+
+html[data-theme="dark"] .swatch,
+html[data-theme="dark"] .bg-status__swatch {
+    border-color: rgba(255, 255, 255, 0.25);
+}
+
+html[data-theme="dark"] .swatch.is-selected {
+    box-shadow: 0 0 0 2px var(--color-background), 0 0 0 4px #fff;
+}
+
+/* ---------- Messages, badges, and tags ---------- */
+
+html[data-theme="dark"] :is(
+    .admin-flash.success, .save-message.success, .upload-message.success,
+    .badge-approved, .status-badge.active, .user-tag
+) {
+    background-color: #173d2b;
+    border-color: #2b6447;
+    color: #8fe0b4;
+}
+
+html[data-theme="dark"] :is(
+    .admin-flash.error, .save-message.error, .upload-message.error,
+    .auth-error, .schedule-error, .queue-error, .badge-denied, .cancel-btn
+) {
+    background-color: #4a2023;
+    border-color: #74373b;
+    color: #ffb3b3;
+}
+
+html[data-theme="dark"] .cancel-btn:hover {
+    background-color: #5e292d;
+}
+
+html[data-theme="dark"] :is(.badge-pending, .tab-badge, .brightness-notice) {
+    background-color: #45350f;
+    border-color: #6b5420;
+    color: #fbd97a;
+}
+
+html[data-theme="dark"] :is(.badge-cancelled, .status-badge.finished) {
+    background-color: #343c44;
+    color: #c3cbd1;
+}
+
+html[data-theme="dark"] .status-badge.upcoming {
+    background-color: #1b3557;
+    color: #a9cdff;
+}
+
+html[data-theme="dark"] :is(.admin-tag, .role-admin) {
+    background-color: #332c5e;
+    color: #c9c0ff;
+}
+
+html[data-theme="dark"] .status-line.success {
+    color: #8fe0b4;
+}
+
+html[data-theme="dark"] .status-line.done::before {
+    color: #8fe0b4;
+}
+
+html[data-theme="dark"] .status-line.error {
+    color: #ff9d9d;
+}
+
+/* !important only because lightboard.css uses it on these same elements */
+html[data-theme="dark"] .gallery-item .gallery-management button.rename-button {
+    background-color: #1b3557 !important;
+    color: #a9cdff !important;
+}
+
+html[data-theme="dark"] .gallery-item .gallery-management button.rename-button:hover {
+    background-color: #24456f !important;
+}
+
+html[data-theme="dark"] .gallery-item .gallery-management button.delete-button {
+    background-color: #4a2023 !important;
+    color: #ffb3b3 !important;
+}
+
+html[data-theme="dark"] .gallery-item .gallery-management button.delete-button:hover {
+    background-color: #5e292d !important;
+}
+
+html[data-theme="dark"] .gallery-item .animation-tag.gif {
+    background: #3a2459 !important;
+    border-color: #5d3d8a !important;
+    color: #d9bcff !important;
+}
+
+html[data-theme="dark"] .gallery-item .animation-tag.static {
+    background: #12384d !important;
+    border-color: #23597a !important;
+    color: #96d8fb !important;
+}
+
+/* ---------- Creator pages ---------- */
+
+html[data-theme="dark"] .creator-intro__text .creator-role {
+    color: var(--color-text);
+}
