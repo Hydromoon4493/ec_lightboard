@@ -1,0 +1,200 @@
+import json
+import os
+import subprocess
+import time
+import urllib.request
+import urllib.error
+
+API = "https://lightshow.etowndb.com/ec_lightboard/web/api"
+
+TOKEN = ""
+// The token here should match pi_token in config.php
+
+CLI = "/usr/local/bin/arduino-cli"
+PORT = "/dev/ttyUSB0"
+FQBN = "esp32:esp32:esp32"
+
+SKETCH_ROOT = "/home/lightboard/Documents/ec_lightboard/sketches"
+SKETCH_NAME = "webImage"
+
+IDLE_DELAY = 60
+MAX_RETRY_DELAY = 60
+
+HEADERS = {
+    "X-Pi-Token": TOKEN,
+    "Content-Type": "application/json",
+}
+
+
+def log(message):
+    print(message, flush=True)
+
+
+def request(url, method="GET", data=None):
+    body = None
+
+    if data is not None:
+        body = json.dumps(data).encode("utf-8")
+
+    req = urllib.request.Request(
+        url,
+        data=body,
+        method=method,
+        headers=HEADERS,
+    )
+
+    try:
+        with urllib.request.urlopen(req, timeout=30) as response:
+            response_text = response.read().decode("utf-8")
+
+            return json.loads(response_text)
+
+    except urllib.error.HTTPError as e:
+        response_body = e.read().decode("utf-8", errors="replace")
+
+        log(f"HTTP ERROR {e.code}: {e.reason}")
+        log(f"Server response: {response_body}")
+
+        raise
+
+
+def request_with_retry(url, method="GET", data=None, description="API request"):
+    """
+    Retry failed requests indefinitely.
+    Delay increases up to MAX_RETRY_DELAY seconds.
+    """
+
+    delay = 2
+
+    while True:
+        try:
+            return request(url, method, data)
+
+        except Exception as e:
+            log(f"{description} failed: {e}")
+            log(f"Retrying in {delay} seconds...")
+
+            time.sleep(delay)
+            delay = min(delay * 2, MAX_RETRY_DELAY)
+
+
+def claim_job():
+    response = request_with_retry(
+        f"{API}/jobs/pi_claim.php",
+        "POST",
+        description="Claiming next job",
+    )
+
+    return response.get("job")
+
+
+def complete_job(job_id, success, log_text):
+    """
+    Keep retrying until the server accepts the completion update.
+    The job is NOT uploaded again while this is happening.
+    """
+
+    request_with_retry(
+        f"{API}/jobs/pi_complete.php",
+        "POST",
+        {
+            "id": job_id,
+            "ok": success,
+            "log": log_text,
+        },
+        description=f"Reporting completion for job {job_id}",
+    )
+
+    log(f"Job {job_id}: completion update sent")
+
+
+def process_job(job):
+    job_id = int(job["id"])
+
+    try:
+        sketch = job["sketch"]
+
+        sketch_dir = os.path.join(
+            SKETCH_ROOT,
+            SKETCH_NAME,
+        )
+
+        os.makedirs(sketch_dir, exist_ok=True)
+
+        ino_path = os.path.join(
+            sketch_dir,
+            f"{SKETCH_NAME}.ino",
+        )
+
+        with open(ino_path, "w", encoding="utf-8") as f:
+            f.write(sketch)
+
+        log(f"Job {job_id}: compiling and uploading...")
+
+        result = subprocess.run(
+            [
+                CLI,
+                "compile",
+                "--upload",
+                "-p",
+                PORT,
+                "--fqbn",
+                FQBN,
+                sketch_dir,
+            ],
+            capture_output=True,
+            text=True,
+            timeout=300,
+        )
+
+        output = result.stdout + "\n" + result.stderr
+
+        if result.returncode == 0:
+            log(f"Job {job_id}: upload successful")
+            return True, output
+
+        log(f"Job {job_id}: upload FAILED")
+        return False, output
+
+    except Exception as e:
+        error_message = f"Job processing error: {e}"
+        log(f"Job {job_id}: {error_message}")
+        return False, error_message
+
+
+def main():
+    log("Lightboard worker started")
+
+    while True:
+        # Claim the next job. Network errors are retried automatically.
+        job = claim_job()
+
+        if not job:
+            log(f"No pending jobs. Checking again in {IDLE_DELAY} seconds.")
+            time.sleep(IDLE_DELAY)
+            continue
+
+        # Keep processing jobs until the queue is empty.
+        while job:
+            job_id = int(job["id"])
+
+            log(f"Claimed job: {job_id}")
+
+            success, output = process_job(job)
+
+            # Do not move on until the server accepts the status update.
+            complete_job(
+                job_id,
+                success,
+                output,
+            )
+
+            # Immediately try to claim another job.
+            job = claim_job()
+
+        log("Queue empty.")
+
+
+if __name__ == "__main__":
+    main()
+    

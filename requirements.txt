@@ -1,0 +1,8 @@
+# EC Lightboard Raspberry Pi Worker
+#
+# Python 3 is required.
+#
+# All current worker dependencies are included in the
+# Python standard library.
+#
+# Add third-party Python dependencies below if needed.
